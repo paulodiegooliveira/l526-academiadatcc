@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Leads — Lançamento L326</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14120e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leads L326">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --bg:#14120e;
+    --bg-elev:#1c1912;
+    --card:#201c15;
+    --line:#3a352a;
+    --paper:#f3ecda;
+    --ink:#ece6d6;
+    --ink-dim:#a89f8c;
+    --ink-faint:#6f6858;
+    --quente:#d1483a;
+    --quente-dim:#4a2620;
+    --morno:#d9a441;
+    --morno-dim:#4a3a1c;
+    --frio:#4c8fa0;
+    --frio-dim:#1e3338;
+    --fora:#7c7566;
+    --fora-dim:#332f27;
+    --serif:'Fraunces', serif;
+    --mono:'IBM Plex Mono', monospace;
+    --sans:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+  ::selection{background:var(--morno);color:#1a1508;}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px;}
+
+  /* ---------- header ---------- */
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px;}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 6px;}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,4vw,36px);margin:0;letter-spacing:-.01em;}
+  .subtitle{font-family:var(--mono);font-size:12.5px;color:var(--ink-dim);margin-top:6px;}
+  .live-box{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--quente);box-shadow:0 0 0 0 rgba(209,72,58,.6);animation:pulse 2s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(209,72,58,.5);}70%{box-shadow:0 0 0 8px rgba(209,72,58,0);}100%{box-shadow:0 0 0 0 rgba(209,72,58,0);}}
+  @media (prefers-reduced-motion: reduce){.dot{animation:none;}}
+
+  /* ---------- filter chips ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px;}
+  .chip{font-family:var(--mono);font-size:12px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg-elev);color:var(--ink-dim);cursor:pointer;transition:.15s;}
+  .chip:hover{border-color:var(--ink-faint);}
+  .chip.active{color:#161310;border-color:transparent;}
+  .chip[data-classe="Todos"].active{background:var(--paper);}
+  .chip[data-classe="Quente"].active{background:var(--quente);color:#fff;}
+  .chip[data-classe="Morno"].active{background:var(--morno);}
+  .chip[data-classe="Frio"].active{background:var(--frio);color:#fff;}
+  .chip[data-classe="Fora do ICP"].active{background:var(--fora);color:#fff;}
+  .chip[data-range].active{background:var(--paper);}
+
+  .date-range{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:24px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);}
+  .date-range label{display:flex;align-items:center;gap:6px;}
+  .date-range input[type="date"]{font-family:var(--mono);font-size:12px;background:var(--bg-elev);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:5px 8px;color-scheme:dark;}
+  .date-range input[type="date"]:focus{outline:1px solid var(--ink-faint);}
+  #dateClear{padding:5px 12px;}
+
+  /* ---------- kpis ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .kpi .label{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);}
+  .kpi .value{font-family:var(--serif);font-size:30px;margin-top:6px;}
+  .kpi .hint{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:4px;}
+
+  /* ---------- thermometer (signature element) ---------- */
+  .thermo-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 22px 18px;margin-bottom:28px;}
+  .thermo-title{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:14px;}
+  .thermo-bar{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line);}
+  .thermo-seg{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11.5px;color:#fff;transition:width .5s ease;white-space:nowrap;overflow:hidden;}
+  .thermo-seg.Quente{background:var(--quente);}
+  .thermo-seg.Morno{background:var(--morno);color:#221a08;}
+  .thermo-seg.Frio{background:var(--frio);}
+  .thermo-seg.Fora{background:var(--fora);}
+  .thermo-legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);}
+  .thermo-legend span{display:inline-flex;align-items:center;gap:6px;}
+  .swatch{width:9px;height:9px;border-radius:2px;}
+
+  /* ---------- two column ---------- */
+  .cols{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-bottom:28px;}
+  @media (max-width:860px){.cols{grid-template-columns:1fr;}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;}
+  .panel h2{font-family:var(--serif);font-size:17px;font-weight:600;margin:0 0 4px;}
+  .panel .sub{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-bottom:14px;}
+  .scroll{max-height:420px;overflow-y:auto;padding-right:4px;}
+  .scroll::-webkit-scrollbar{width:6px;}
+  .scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px;}
+
+  .feed-item{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);}
+  .feed-item:last-child{border-bottom:none;}
+  .feed-dot{margin-top:5px;width:8px;height:8px;border-radius:50%;flex:none;}
+  .feed-dot.Quente{background:var(--quente);}
+  .feed-dot.Morno{background:var(--morno);}
+  .feed-dot.Frio{background:var(--frio);}
+  .feed-dot.Fora{background:var(--fora);}
+  .feed-main{flex:1;min-width:0;}
+  .feed-top{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);}
+  .feed-meta{font-size:12.5px;color:var(--ink);margin-top:2px;}
+  .feed-meta b{color:var(--paper);}
+
+  .qual-card{padding:12px 0;border-bottom:1px solid var(--line);}
+  .qual-card:last-child{border-bottom:none;}
+  .qual-tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:2px 8px;border-radius:4px;margin-bottom:6px;}
+  .qual-tag.Quente{background:var(--quente-dim);color:var(--quente);}
+  .qual-tag.Morno{background:var(--morno-dim);color:var(--morno);}
+  .qual-tag.Frio{background:var(--frio-dim);color:var(--frio);}
+  .qual-tag.Fora{background:var(--fora-dim);color:var(--fora);}
+  .qual-text{font-size:13px;line-height:1.5;color:var(--ink);}
+  .qual-label{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-top:6px;}
+
+  /* ---------- demographics ---------- */
+  .demo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+  @media (max-width:860px){.demo-grid{grid-template-columns:repeat(2,1fr);}}
+  .demo-panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .demo-panel h3{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 12px;}
+  .bar-row{margin-bottom:9px;}
+  .bar-row:last-child{margin-bottom:0;}
+  .bar-label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-dim);margin-bottom:3px;}
+  .bar-track{background:var(--bg-elev);border-radius:3px;height:6px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--paper);opacity:.85;border-radius:3px;transition:width .4s ease;}
+
+  /* ---------- origem ---------- */
+  .origem-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:10px;}
+  @media (max-width:860px){.origem-grid{grid-template-columns:1fr;}}
+
+  footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink-faint);}
+  .banner{background:var(--quente-dim);border:1px solid var(--quente);color:#f2c4bd;border-radius:8px;padding:12px 16px;font-family:var(--mono);font-size:12px;margin-bottom:20px;display:none;}
+  .empty{font-family:var(--mono);font-size:12px;color:var(--ink-faint);padding:20px 0;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="eyebrow">Academia da TCC · Pesquisa de qualificação</p>
+      <h1>Painel de Leads — L326</h1>
+      <p class="subtitle">tabela: pesquisa_lancamento_l526</p>
+    </div>
+    <div class="live-box">
+      <span class="dot"></span>
+      <span id="liveStatus">conectando…</span> · atualizado <span id="lastUpdated">—</span>
+    </div>
+  </header>
+
+  <div id="errorBanner" class="banner"></div>
+
+  <div class="filters" id="filterChips">
+    <button class="chip active" data-classe="Todos">Todos</button>
+    <button class="chip" data-classe="Quente">Quente</button>
+    <button class="chip" data-classe="Morno">Morno</button>
+    <button class="chip" data-classe="Frio">Frio</button>
+    <button class="chip" data-classe="Fora do ICP">Fora do ICP</button>
+  </div>
+
+  <div class="filters" id="dateChips">
+    <button class="chip active" data-range="all">Tudo</button>
+    <button class="chip" data-range="today">Hoje</button>
+    <button class="chip" data-range="7d">7 dias</button>
+    <button class="chip" data-range="30d">30 dias</button>
+  </div>
+  <div class="date-range" id="dateRange">
+    <label>de <input type="date" id="dateFrom"></label>
+    <label>até <input type="date" id="dateTo"></label>
+    <button class="chip" id="dateClear">limpar</button>
+  </div>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">Total de leads</div><div class="value" id="kpiTotal">—</div><div class="hint" id="kpiTotalHint">&nbsp;</div></div>
+    <div class="kpi"><div class="label">Leads hoje</div><div class="value" id="kpiHoje">—</div><div class="hint">&nbsp;</div></div>
+    <div class="kpi"><div class="label">Score médio</div><div class="value" id="kpiScore">—</div><div class="hint">score_pct</div></div>
+    <div class="kpi"><div class="label">Conversão em aluno</div><div class="value" id="kpiConv">—</div><div class="hint" id="kpiConvHint">&nbsp;</div></div>
+  </section>
+
+  <section class="thermo-section">
+    <div class="thermo-title">Termômetro de leads</div>
+    <div class="thermo-bar" id="thermoBar"></div>
+    <div class="thermo-legend" id="thermoLegend"></div>
+  </section>
+
+  <section class="cols">
+    <div class="panel">
+      <h2>Feed ao vivo</h2>
+      <div class="sub">últimas respostas recebidas</div>
+      <div class="scroll" id="feedList"><div class="empty">Carregando…</div></div>
+    </div>
+    <div class="panel">
+      <h2>Respostas qualitativas</h2>
+      <div class="sub">objetivo principal · maior dificuldade</div>
+      <div class="scroll" id="qualList"><div class="empty">Carregando…</div></div>
+    </div>
+  </section>
+
+  <section class="demo-grid">
+    <div class="demo-panel"><h3>Idade</h3><div id="demoIdade"></div></div>
+    <div class="demo-panel"><h3>Renda</h3><div id="demoRenda"></div></div>
+    <div class="demo-panel"><h3>Tempo de formação</h3><div id="demoFormacao"></div></div>
+    <div class="demo-panel"><h3>Qtd. de pacientes</h3><div id="demoPacientes"></div></div>
+  </section>
+
+  <section class="origem-grid">
+    <div class="demo-panel"><h3>Origem · 1º toque (UTM source)</h3><div id="origemFirst"></div></div>
+    <div class="demo-panel"><h3>Origem · último toque (UTM source)</h3><div id="origemLast"></div></div>
+    <div class="demo-panel"><h3>Como conheceu</h3><div id="comoConheceu"></div></div>
+  </section>
+
+  <footer>
+    Atualiza em tempo real via Supabase Realtime (com polling de segurança a cada 2 min, pausado quando a aba está em segundo plano) · lê apenas colunas não sensíveis via policy de leitura pública · dados: Supabase / Academia da TCC
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------------- CONFIG ----------------
+  const CONFIG = {
+    url: "https://highxbbjqtyishehobhk.supabase.co",
+    key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhpZ2h4YmJqcXR5aXNoZWhvYmhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3NDY4MTQsImV4cCI6MjA5MTMyMjgxNH0.qCmg0EclIeifkCc8qkPd-NN56V86uCGACX6z4xlWBFA",
+    table: "pesquisa_lancamento_l526",
+    // deve bater exatamente com as colunas liberadas na policy/grant do Supabase
+    columns: [
+      "id","created_at","lancamento","idade","renda","tempo_conhece_diego",
+      "relacao_psicologia","tempo_formacao","qtd_pacientes",
+      "maior_dificuldade","objetivo_principal","frase_representa",
+      "prazo_objetivo","visao_12_meses","score","score_pct","classe",
+      "avatar","prioridade_comercial","is_aluno",
+      "utm_source_first","utm_medium_first","utm_source_last","utm_medium_last","como_conheceu"
+    ],
+    // fallback de segurança caso o websocket do realtime caia (o realtime é o caminho principal de atualização)
+    fallbackPollMs: 120000,
+    pageSize: 1000
+  };
+
+  const CLASSE_COLOR = { "Quente":"var(--quente)", "Morno":"var(--morno)", "Frio":"var(--frio)", "Fora do ICP":"var(--fora)" };
+
+  // classe vem do Supabase com emoji na frente (ex: "🔥 Quente"), então casamos por substring
+  function classeKey(classe){
+    if (!classe) return "Fora";
+    if (classe.includes("Quente")) return "Quente";
+    if (classe.includes("Morno")) return "Morno";
+    if (classe.includes("Frio")) return "Frio";
+    return "Fora";
+  }
+  const FILTER_TO_KEY = { "Todos":"Todos", "Quente":"Quente", "Morno":"Morno", "Frio":"Frio", "Fora do ICP":"Fora" };
+
+  const supabaseClient = window.supabase.createClient(CONFIG.url, CONFIG.key);
+
+  let allRows = [];
+  let rowsById = new Map();
+  let currentFilter = "Todos";
+  let dateFrom = null;
+  let dateTo = null;
+
+  function escapeHtml(str){
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+  }
+
+  function timeAgo(iso){
+    if (!iso) return "";
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const min = Math.floor(diffMs/60000);
+    if (min < 1) return "agora";
+    if (min < 60) return `há ${min} min`;
+    const h = Math.floor(min/60);
+    if (h < 24) return `há ${h} h`;
+    const d = Math.floor(h/24);
+    return `há ${d} d`;
+  }
+
+  function showError(msg){
+    const el = document.getElementById("errorBanner");
+    el.textContent = msg;
+    el.style.display = "block";
+  }
+  function hideError(){
+    document.getElementById("errorBanner").style.display = "none";
+  }
+
+  async function fetchPage(offset, pageSize){
+    const params = new URLSearchParams({
+      select: CONFIG.columns.join(","),
+      order: "created_at.desc",
+      offset: String(offset),
+      limit: String(pageSize)
+    });
+    const res = await fetch(`${CONFIG.url}/rest/v1/${CONFIG.table}?${params.toString()}`, {
+      headers: {
+        apikey: CONFIG.key,
+        Authorization: `Bearer ${CONFIG.key}`
+      }
+    });
+    if (!res.ok){
+      let detail = "";
+      try {
+        const j = await res.json();
+        detail = j.message || j.hint || j.details || JSON.stringify(j);
+      } catch(e){ /* resposta não era JSON */ }
+      throw new Error(`HTTP ${res.status}${detail ? " — " + detail : ""}`);
+    }
+    return await res.json();
+  }
+
+  // busca todas as linhas paginando (PostgREST limita cada resposta), em vez de truncar num limite fixo
+  async function fetchRows(){
+    const pageSize = CONFIG.pageSize;
+    let offset = 0;
+    let rows = [];
+    while (true){
+      const page = await fetchPage(offset, pageSize);
+      rows = rows.concat(page);
+      if (page.length < pageSize) break;
+      offset += pageSize;
+    }
+    return rows;
+  }
+
+  function rebuildAllRows(){
+    allRows = Array.from(rowsById.values()).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  }
+
+  function upsertRow(row){
+    rowsById.set(row.id, row);
+    rebuildAllRows();
+  }
+
+  function removeRow(id){
+    rowsById.delete(id);
+    rebuildAllRows();
+  }
+
+  function inDateRange(row){
+    if (!dateFrom && !dateTo) return true;
+    const created = (row.created_at || "").slice(0,10);
+    if (!created) return false;
+    if (dateFrom && created < dateFrom) return false;
+    if (dateTo && created > dateTo) return false;
+    return true;
+  }
+
+  function filteredRows(){
+    let rows = allRows.filter(inDateRange);
+    if (currentFilter !== "Todos"){
+      const key = FILTER_TO_KEY[currentFilter];
+      rows = rows.filter(r => classeKey(r.classe) === key);
+    }
+    return rows;
+  }
+
+  function groupCount(rows, field, topN){
+    const counts = {};
+    rows.forEach(r => {
+      const v = (r[field] || "").toString().trim();
+      if (!v) return;
+      counts[v] = (counts[v]||0) + 1;
+    });
+    const arr = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    return topN ? arr.slice(0, topN) : arr;
+  }
+
+  function renderBars(containerId, rows, field, topN){
+    const el = document.getElementById(containerId);
+    const data = groupCount(rows, field, topN || 6);
+    if (!data.length){ el.innerHTML = '<div class="empty">sem dados</div>'; return; }
+    const max = data[0][1];
+    el.innerHTML = data.map(([label,count]) => `
+      <div class="bar-row">
+        <div class="bar-label"><span>${escapeHtml(label)}</span><span>${count}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4,(count/max)*100)}%"></div></div>
+      </div>
+    `).join("");
+  }
+
+  function renderThermo(rows){
+    const total = rows.length;
+    const classes = ["Quente","Morno","Frio","Fora do ICP"];
+    const counts = classes.map(c => rows.filter(r => classeKey(r.classe) === FILTER_TO_KEY[c]).length);
+    const bar = document.getElementById("thermoBar");
+    const legend = document.getElementById("thermoLegend");
+    if (!total){
+      bar.innerHTML = '<div class="thermo-seg Fora" style="width:100%">sem dados ainda</div>';
+      legend.innerHTML = "";
+      return;
+    }
+    bar.innerHTML = classes.map((c,i) => {
+      const pct = (counts[i]/total*100);
+      if (pct <= 0) return "";
+      const key = FILTER_TO_KEY[c];
+      return `<div class="thermo-seg ${key}" style="width:${pct}%">${pct>=8 ? Math.round(pct)+'%' : ''}</div>`;
+    }).join("");
+    legend.innerHTML = classes.map((c,i) => `
+      <span><span class="swatch" style="background:${CLASSE_COLOR[c]}"></span>${c} · ${counts[i]}</span>
+    `).join("");
+  }
+
+  function renderFeed(rows){
+    const el = document.getElementById("feedList");
+    const items = rows.slice(0, 15);
+    if (!items.length){ el.innerHTML = '<div class="empty">nenhuma resposta ainda</div>'; return; }
+    el.innerHTML = items.map(r => {
+      const key = classeKey(r.classe);
+      return `
+      <div class="feed-item">
+        <span class="feed-dot ${key}"></span>
+        <div class="feed-main">
+          <div class="feed-top"><span>${escapeHtml(r.classe || "—")}</span><span>${timeAgo(r.created_at)}</span></div>
+          <div class="feed-meta"><b>score ${r.score_pct != null ? Math.round(r.score_pct*100)+'%' : '—'}</b> · ${escapeHtml(r.idade || "idade ?")} · ${escapeHtml(r.utm_source_last || r.utm_source_first || "origem ?")}</div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderQual(rows){
+    const el = document.getElementById("qualList");
+    const items = rows.filter(r => r.objetivo_principal || r.maior_dificuldade).slice(0, 20);
+    if (!items.length){ el.innerHTML = '<div class="empty">nenhuma resposta qualitativa ainda</div>'; return; }
+    el.innerHTML = items.map(r => {
+      const key = classeKey(r.classe);
+      return `
+      <div class="qual-card">
+        <span class="qual-tag ${key}">${escapeHtml(r.classe || "—")}</span>
+        <div class="qual-text">${escapeHtml(r.objetivo_principal || r.maior_dificuldade)}</div>
+        <div class="qual-label">${r.objetivo_principal ? "objetivo principal" : "maior dificuldade"} · ${timeAgo(r.created_at)}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderKpis(rows){
+    const total = rows.length;
+    document.getElementById("kpiTotal").textContent = total;
+    document.getElementById("kpiTotalHint").textContent = currentFilter === "Todos" ? "todas as classes" : `filtro: ${currentFilter}`;
+
+    const todayStr = new Date().toISOString().slice(0,10);
+    const hoje = rows.filter(r => (r.created_at||"").slice(0,10) === todayStr).length;
+    document.getElementById("kpiHoje").textContent = hoje;
+
+    const scores = rows.map(r => r.score_pct).filter(v => v !== null && v !== undefined);
+    const avgScore = scores.length ? Math.round((scores.reduce((a,b)=>a+b,0)/scores.length)*100) : null;
+    document.getElementById("kpiScore").textContent = avgScore !== null ? avgScore+"%" : "—";
+
+    const alunos = rows.filter(r => r.is_aluno).length;
+    const convPct = total ? Math.round((alunos/total)*100) : 0;
+    document.getElementById("kpiConv").textContent = total ? convPct+"%" : "—";
+    document.getElementById("kpiConvHint").textContent = `${alunos} de ${total}`;
+  }
+
+  function renderAll(){
+    const rows = filteredRows();
+    renderKpis(rows);
+    renderThermo(allRows); // termômetro sempre mostra o panorama geral
+    renderFeed(rows);
+    renderQual(rows);
+    renderBars("demoIdade", rows, "idade");
+    renderBars("demoRenda", rows, "renda");
+    renderBars("demoFormacao", rows, "tempo_formacao");
+    renderBars("demoPacientes", rows, "qtd_pacientes");
+    renderBars("origemFirst", rows, "utm_source_first");
+    renderBars("origemLast", rows, "utm_source_last");
+    renderBars("comoConheceu", rows, "como_conheceu");
+  }
+
+  function markUpdated(){
+    document.getElementById("lastUpdated").textContent =
+      new Date().toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+  }
+
+  async function refresh(){
+    try{
+      const rows = await fetchRows();
+      rowsById = new Map(rows.map(r => [r.id, r]));
+      rebuildAllRows();
+      hideError();
+      renderAll();
+      markUpdated();
+    }catch(err){
+      console.error(err);
+      showError("Não foi possível carregar os dados — " + (err && err.message ? err.message : "erro desconhecido") + ". Se o erro citar 'permission denied' ou '42501', é a policy; qualquer outra coisa (rede, CORS, etc.) é algo diferente.");
+    }
+  }
+
+  document.getElementById("filterChips").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    document.querySelectorAll("#filterChips .chip").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.classe;
+    renderAll();
+  });
+
+  function isoDate(d){ return d.toISOString().slice(0,10); }
+
+  function setDateInputs(){
+    document.getElementById("dateFrom").value = dateFrom || "";
+    document.getElementById("dateTo").value = dateTo || "";
+  }
+
+  function setActiveRangeChip(range){
+    document.querySelectorAll("#dateChips .chip").forEach(c => c.classList.toggle("active", c.dataset.range === range));
+  }
+
+  document.getElementById("dateChips").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    const range = btn.dataset.range;
+    const today = new Date();
+    if (range === "all"){ dateFrom = null; dateTo = null; }
+    else if (range === "today"){ dateFrom = isoDate(today); dateTo = isoDate(today); }
+    else if (range === "7d"){ const d = new Date(today); d.setDate(d.getDate()-6); dateFrom = isoDate(d); dateTo = isoDate(today); }
+    else if (range === "30d"){ const d = new Date(today); d.setDate(d.getDate()-29); dateFrom = isoDate(d); dateTo = isoDate(today); }
+    setActiveRangeChip(range);
+    setDateInputs();
+    renderAll();
+  });
+
+  function handleManualDateChange(){
+    dateFrom = document.getElementById("dateFrom").value || null;
+    dateTo = document.getElementById("dateTo").value || null;
+    setActiveRangeChip(null); // datas manuais não correspondem a nenhum atalho
+    renderAll();
+  }
+  document.getElementById("dateFrom").addEventListener("change", handleManualDateChange);
+  document.getElementById("dateTo").addEventListener("change", handleManualDateChange);
+
+  document.getElementById("dateClear").addEventListener("click", () => {
+    dateFrom = null;
+    dateTo = null;
+    setDateInputs();
+    setActiveRangeChip("all");
+    renderAll();
+  });
+
+  function setLiveStatus(label){
+    document.getElementById("liveStatus").textContent = label;
+  }
+
+  function subscribeRealtime(){
+    const channel = supabaseClient
+      .channel("leads-l326-changes")
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: CONFIG.table },
+        (payload) => { upsertRow(payload.new); renderAll(); markUpdated(); }
+      )
+      .on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: CONFIG.table },
+        (payload) => { upsertRow(payload.new); renderAll(); markUpdated(); }
+      )
+      .on("postgres_changes",
+        { event: "DELETE", schema: "public", table: CONFIG.table },
+        (payload) => { if (payload.old && payload.old.id != null){ removeRow(payload.old.id); renderAll(); markUpdated(); } }
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") setLiveStatus("AO VIVO");
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setLiveStatus("reconectando…");
+      });
+    return channel;
+  }
+
+  // fallback: se o realtime cair silenciosamente, um polling bem espaçado garante que os dados não fiquem parados
+  let fallbackTimer = null;
+  function startFallbackPolling(){
+    if (fallbackTimer) clearInterval(fallbackTimer);
+    fallbackTimer = setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, CONFIG.fallbackPollMs);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refresh();
+  });
+
+  if ("serviceWorker" in navigator){
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch((err) => console.error("sw register falhou", err));
+    });
+  }
+
+  refresh();
+  subscribeRealtime();
+  startFallbackPolling();
+})();
+</script>
+</body>
+</html>
